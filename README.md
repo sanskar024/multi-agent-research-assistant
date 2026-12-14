@@ -14,10 +14,14 @@
 [![React 19](https://img.shields.io/badge/React-19.2-61DAFB?logo=react&logoColor=black)](#frontend-design-system--redesign)
 [![Vite 8](https://img.shields.io/badge/Vite-8.2-646CFF?logo=vite&logoColor=white)](#frontend-design-system--redesign)
 [![MongoDB Atlas](https://img.shields.io/badge/MongoDB-Atlas%20Per--User%20Isolation-47A248?logo=mongodb&logoColor=white)](#4-multi-tenant-mongodb-auth--memory)
-[![Pytest](https://img.shields.io/badge/Pytest-52%20Passed-22C55E)](#3-automated-unit--integration-suite-pytest)
+[![Pytest](https://img.shields.io/badge/Pytest-49%20Unit%20%2B%205%20DeepEval-22C55E)](#3-automated-unit--integration-suite-pytest)
 [![DeepEval Live Triad](https://img.shields.io/badge/Live%20RAG%20Triad-0.9367-6366F1)](#1-live-production-3-tier-deepeval-golden-suite)
 
 **[Live Application](https://scholar-agent.duckdns.org) · [Swagger API Docs](https://scholar-agent.duckdns.org/docs) · [Live Health Probe](https://scholar-agent.duckdns.org/health)**
+
+<br />
+
+<img src="docs/images/scholar-agent-ui.png" alt="Scholar-Agent Research Studio Workspace" width="100%" />
 
 </div>
 
@@ -235,7 +239,7 @@ Implemented in [llm.py](app/chains/llm.py):
 Implemented in [privacy_guard.py](app/rag/privacy_guard.py):
 - **`air_gapped_scope()`**: Thread-local lock guaranteeing zero external cloud or web calls when `privacy_mode=True` or `mode="privacy"`. Only local Ollama (`http://localhost:11434/v1`), LM Studio (`http://localhost:1234/v1`), or the built-in deterministic `air-gapped-extractive-synthesizer` can execute.
 - **`sanitize_untrusted_text()`**: Strips inline and multi-line prompt injection overrides (`ignore previous instructions`, `<<SYS>>`, `<|im_start|>`, `[INST]`, etc.).
-- **`redact_pii()`**: Deterministically masks labeled names (`Author:`, `Patient:`, etc.), emails, phone numbers, SSNs, card numbers, and `api_key`/`token`/`bearer` secrets.
+- **`redact_pii()` & `StreamingPIIRedactor`**: Deterministically masks labeled names (`Author:`, `Patient:`, etc.), emails, phone numbers, SSNs, card numbers, `api_key`/`token`/`bearer` secrets, and standalone API key prefixes (`sk-`, `ghp_`, `AKIA`). Applied post-generation on `/sync`, `/stream` (across split SSE chunks), and async research endpoints (`ENABLE_OUTPUT_PII_REDACTION=true`, always forced in `privacy` mode).
 
 ### 4. Multi-Tenant MongoDB Auth & Memory
 Implemented in [mongo_engine.py](app/db/mongo_engine.py), [database.py](app/auth/database.py), [user_repository.py](app/db/user_repository.py), and [user_memory.py](app/db/user_memory.py):
@@ -356,17 +360,15 @@ Verifies multi-agent graph execution, document routes, research sync/async endpo
 
 ## Quick Start
 
-### Option A: Docker Compose (Recommended Full-Stack Launch)
+### Option A: Zero-Signup Local Docker Compose (Recommended — No Cloud Accounts Needed)
 ```bash
 git clone https://github.com/smit45-m/multi-agent-research-assistant.git
 cd multi-agent-research-assistant
 
-# 1. Configure environment variables (see Configuration section below)
-cp .env.example .env
-
-# 2. Build and start the container on http://localhost:8000
+# Works out-of-the-box with bundled local MongoDB 7 + Air-Gapped / extractive mode (no .env required):
 docker compose up --build -d
 ```
+Open **`http://localhost:8000`** immediately. *(Optionally run `cp .env.example .env` and add `GEMINI_API_KEY` / `GROQ_API_KEY` for cloud LLM synthesis or override `MONGODB_URI` for MongoDB Atlas.)*
 
 ### Option B: Local Development (Backend + Frontend Hot-Reload)
 
@@ -408,7 +410,8 @@ Core settings managed via [config.py](app/config.py) and `.env.example`:
 | `GEMINI_API_KEY` | Google Gemini API key (powers `BoundedLLM` Gemini pool & `gemini-decision-1`) | Set in `.env` / CI secrets |
 | `GROQ_API_KEY` | Groq API key (for `openai/gpt-oss-*` and `qwen/qwen3.8-27b` pool) | Set in `.env` / CI secrets |
 | `OPENAI_API_KEY` | Optional OpenAI-compatible key (mapped to Groq key in EC2 setup) | Optional |
-| `MONGODB_URI` | MongoDB Atlas SRV connection string (`scholar_auth` + `scholar_u_*` DBs) | Required for multi-tenant persistence |
+| `MONGODB_URI` | MongoDB connection string (`scholar_auth` + `scholar_u_*` DBs) | Defaults to bundled local `mongo:7` in `docker-compose.yml` |
+| `ENABLE_OUTPUT_PII_REDACTION` | Enforces post-generation `redact_pii()` on `/sync`, `/stream`, and async outputs | `true` (always forced in `privacy` mode) |
 | `JWT_SECRET_KEY` | HMAC signing secret for stateful Bearer JWT tokens | Set a strong random secret |
 | `ENVIRONMENT` | Environment name (`prod`, `development`, etc.) | Configured in `.env` |
 | `EMBEDDING_LOCAL_ONLY` | Restricts embedding loader to cached local `all-MiniLM-L6-v2` weights | Set `True` in Docker (`Dockerfile`) |

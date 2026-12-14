@@ -81,7 +81,7 @@ def create_app() -> FastAPI:
             "Orchestrates 4 autonomous agents (CrewAI & LangGraph) with Hybrid RAG, "
             "evaluating across 200+ test cases to achieve 85%+ accuracy on 15+ multi-format sources."
         ),
-        version="1.0.0",
+        version="1.0.1",
         docs_url="/docs",
         lifespan=lifespan
     )
