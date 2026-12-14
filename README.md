@@ -1,31 +1,14 @@
 <div align="center">
 
-<!-- Stylized SVG representation of ScholarLogo -->
-<svg width="84" height="84" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="readme-bg" x1="8" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#818CF8"/>
-      <stop offset="50%" stop-color="#6366F1"/>
-      <stop offset="100%" stop-color="#22D3EE"/>
-    </linearGradient>
-    <linearGradient id="readme-prism" x1="20" y1="16" x2="44" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#E0E7FF"/>
-    </linearGradient>
-  </defs>
-  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#readme-bg)"/>
-  <ellipse cx="32" cy="32" rx="22" ry="9.5" transform="rotate(-24 32 32)" stroke="rgba(255,255,255,0.45)" stroke-width="1.35" stroke-dasharray="4 3"/>
-  <ellipse cx="32" cy="32" rx="22" ry="9.5" transform="rotate(24 32 32)" stroke="rgba(255,255,255,0.35)" stroke-width="1.35"/>
-  <path d="M32 14.5L36.2 27.8L49.5 32L36.2 36.2L32 49.5L27.8 36.2L14.5 32L27.8 27.8L32 14.5Z" fill="url(#readme-prism)"/>
-  <circle cx="32" cy="32" r="3" fill="#4F46E5"/>
-  <circle cx="14.5" cy="21" r="2.2" fill="#22D3EE" stroke="#FFFFFF" stroke-width="1"/>
-  <circle cx="49.5" cy="43" r="2.2" fill="#22D3EE" stroke="#FFFFFF" stroke-width="1"/>
-</svg>
+<img src="frontend/public/favicon.svg" alt="Scholar-Agent Logo" width="84" height="84" />
 
 # Scholar-Agent: Multi-Agent Research Assistant
 
 **Autonomous Research Orchestration · Google `gemini-decision-1` System-One Control · Universal Hybrid RAG · Multi-Tenant MongoDB Memory · Air-Gapped Privacy Mode**
 
+[![CI Pipeline](https://github.com/smit45-m/multi-agent-research-assistant/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/smit45-m/multi-agent-research-assistant/actions/workflows/ci-cd.yml)
+[![AWS Deploy](https://github.com/smit45-m/multi-agent-research-assistant/actions/workflows/deploy.yml/badge.svg)](https://github.com/smit45-m/multi-agent-research-assistant/actions/workflows/deploy.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](#tech-stack)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)](#api-reference)
 [![React 19](https://img.shields.io/badge/React-19.2-61DAFB?logo=react&logoColor=black)](#frontend-design-system--redesign)
@@ -55,6 +38,7 @@
 8. [Quick Start & Configuration](#quick-start)
 9. [API Reference](#api-reference)
 10. [Repository Structure](#repository-structure)
+11. [Roadmap, Contributing, Security & License](#roadmap)
 
 ---
 
@@ -216,7 +200,7 @@ flowchart LR
 
 ### Pipeline 4: Automated Build & Zero-SSH AWS Deployment
 
-Configured across [deploy.yml](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/.github/workflows/deploy.yml), [ci-cd.yml](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/.github/workflows/ci-cd.yml), [Dockerfile](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/Dockerfile), and `terraform/`:
+Configured across [deploy.yml](.github/workflows/deploy.yml), [ci-cd.yml](.github/workflows/ci-cd.yml), [Dockerfile](Dockerfile), and `terraform/`:
 
 ```mermaid
 flowchart LR
@@ -237,24 +221,24 @@ flowchart LR
 ## Core Subsystems Deep Dive
 
 ### 1. System-One Control Plane (`gemini-decision-1`)
-Implemented in [jev_engine.py](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/app/agents/jev_engine.py) and [meta_agent.py](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/app/agents/meta_agent.py):
+Implemented in [jev_engine.py](app/agents/jev_engine.py) and [meta_agent.py](app/agents/meta_agent.py):
 - `GeminiDecisionOneClient` sends compact scoring contexts to `https://generativelanguage.googleapis.com/v1beta/decisions` (`model="gemini-decision-1"`, `total_output_tokens = 0`) with a 512-entry cache (`_MAX_CACHE_ENTRIES = 512`) and smooth in-process softmax fallback whenever offline or unkeyed.
 - Backwards-compatible symbols (`JEVDecisionEngine`, `Jev*`) remain mapped cleanly alongside `GeminiDecisionEngine`.
 
 ### 2. Dual-Provider `BoundedLLM` & Cooldown Rotation
-Implemented in [llm.py](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/app/chains/llm.py):
+Implemented in [llm.py](app/chains/llm.py):
 - **Gemini Pool**: `gemini-flash-lite-latest`, `gemini-3.5-flash-lite`, `gemini-3-flash-preview`, `gemini-3.5-flash`.
 - **Groq OpenAI-Compatible Pool**: `openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `qwen/qwen3.8-27b` (deprecated `llama-3` and `allam` families are explicitly filtered out).
 - Enforces deadline & token caps per mode and marks throttled/429 endpoints on timed cooldown (`_mark_cooldown`), rotating seamlessly across remaining healthy models.
 
 ### 3. Privacy Guardrails & Air-Gapped Execution
-Implemented in [privacy_guard.py](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/app/rag/privacy_guard.py):
+Implemented in [privacy_guard.py](app/rag/privacy_guard.py):
 - **`air_gapped_scope()`**: Thread-local lock guaranteeing zero external cloud or web calls when `privacy_mode=True` or `mode="privacy"`. Only local Ollama (`http://localhost:11434/v1`), LM Studio (`http://localhost:1234/v1`), or the built-in deterministic `air-gapped-extractive-synthesizer` can execute.
 - **`sanitize_untrusted_text()`**: Strips inline and multi-line prompt injection overrides (`ignore previous instructions`, `<<SYS>>`, `<|im_start|>`, `[INST]`, etc.).
 - **`redact_pii()`**: Deterministically masks labeled names (`Author:`, `Patient:`, etc.), emails, phone numbers, SSNs, card numbers, and `api_key`/`token`/`bearer` secrets.
 
 ### 4. Multi-Tenant MongoDB Auth & Memory
-Implemented in [mongo_engine.py](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/app/db/mongo_engine.py), [database.py](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/app/auth/database.py), [user_repository.py](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/app/db/user_repository.py), and [user_memory.py](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/app/db/user_memory.py):
+Implemented in [mongo_engine.py](app/db/mongo_engine.py), [database.py](app/auth/database.py), [user_repository.py](app/db/user_repository.py), and [user_memory.py](app/db/user_memory.py):
 - Connects to MongoDB Atlas via official PyMongo `ServerApi("1")` + `certifi` (`mongomock` compatible in unit tests).
 - **`scholar_auth` Database**: Stores salted `bcrypt` user accounts, lockout protection (`MAX_FAILED_ATTEMPTS=6`, `LOCKOUT_SECONDS=60`), stateful JWT `sessions` tracked per `jti` (allowing per-device session listing and global `/logout-all`), and `auth_audit_logs`.
 - **`scholar_u_*` Private Per-User Databases**: Every account receives isolated collections for `chats` (threaded Q&A + telemetry), `files` (document chunks + QA provenance links), `short_term_memory` (last `10` turns), and `long_term_memory` (up to `120` redacted topic insights, `user_preference`, and `pinned_note` entries), plus a dedicated FAISS namespace (`get_user_vector_store`).
@@ -266,13 +250,13 @@ Implemented in [mongo_engine.py](file:///c:/Users/smitp/Downloads/multi-agent-re
 Located in `frontend/` and compiled directly into `app/static/` via Vite 8, featuring **React 19.2**, **TypeScript 6**, and responsive glassmorphic CSS tokens:
 
 ### Brand Identity, Motion & Typography
-- **Custom Logo & Favicon ([ScholarLogo.tsx](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/frontend/src/components/ScholarLogo.tsx), [favicon.svg](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/frontend/public/favicon.svg))**: Dual orbital constellation arcs framing a faceted 4-point synthesis prism representing multi-agent convergence.
-- **Interactive Background ([AmbientCanvas.tsx](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/frontend/src/components/AmbientCanvas.tsx))**: Drifting aurora gradient orbs, smooth lerped cursor-tracking radial spotlight, and an interactive `<canvas>` particle constellation mesh. Automatically pauses when hidden and respects `prefers-reduced-motion`.
-- **Scroll Reveals & Smooth Interactions ([useScrollReveal.ts](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/frontend/src/hooks/useScrollReveal.ts))**: Progressive `IntersectionObserver` section/card reveals, smooth surface transitions, interactive drawers, and toast feedback.
+- **Custom Logo & Favicon ([ScholarLogo.tsx](frontend/src/components/ScholarLogo.tsx), [favicon.svg](frontend/public/favicon.svg))**: Dual orbital constellation arcs framing a faceted 4-point synthesis prism representing multi-agent convergence.
+- **Interactive Background ([AmbientCanvas.tsx](frontend/src/components/AmbientCanvas.tsx))**: Drifting aurora gradient orbs, smooth lerped cursor-tracking radial spotlight, and an interactive `<canvas>` particle constellation mesh. Automatically pauses when hidden and respects `prefers-reduced-motion`.
+- **Scroll Reveals & Smooth Interactions ([useScrollReveal.ts](frontend/src/hooks/useScrollReveal.ts))**: Progressive `IntersectionObserver` section/card reveals, smooth surface transitions, interactive drawers, and toast feedback.
 - **Typography**: `Plus Jakarta Sans` (UI & body), `Newsreader` italic serif (editorial hero headings), and `JetBrains Mono` (telemetry, citations, code).
 
 ### 5 Curated Themes × Dark & Light Modes (`10` Combinations)
-Powered by [palettes.ts](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/frontend/src/palettes.ts) and [ThemePalettePicker.tsx](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/frontend/src/components/ThemePalettePicker.tsx), persisted in `localStorage` (`research-theme`, `research-palette`), shareable via `?theme=&palette=`, and applied pre-paint in [index.html](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/frontend/index.html) with zero FOUC:
+Powered by [palettes.ts](frontend/src/palettes.ts) and [ThemePalettePicker.tsx](frontend/src/components/ThemePalettePicker.tsx), persisted in `localStorage` (`research-theme`, `research-palette`), shareable via `?theme=&palette=`, and applied pre-paint in [index.html](frontend/index.html) with zero FOUC:
 
 | Palette ID | Display Name | Aesthetic Direction |
 | :--- | :--- | :--- |
@@ -282,12 +266,12 @@ Powered by [palettes.ts](file:///c:/Users/smitp/Downloads/multi-agent-research-a
 | **`rose`** | **Velvet Crimson** | Refined rose-coral and magenta highlights with warm charcoal/ivory surfaces |
 | **`ocean`** | **Arctic Sapphire** | High-clarity cobalt, sky-blue, and cool slate tones for analytical contrast |
 
-### 5 Workspace Tabs ([App.tsx](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/frontend/src/App.tsx))
-1. **Research studio ([StudioTab.tsx](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/frontend/src/components/StudioTab.tsx))**: Mode/RAG selector, file/image/audio upload drawer, live SSE stage/token streaming, interactive `@xyflow/react` agent topology canvas ([FlowCanvas.tsx](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/frontend/src/components/canvas/FlowCanvas.tsx)), Unicode formulas, and clickable citations.
-2. **Knowledge library ([KnowledgeTab.tsx](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/frontend/src/components/KnowledgeTab.tsx))**: Drag-and-drop multi-file indexing, format search, linked Q&A provenance per document, and per-user document deletion.
-3. **Memory & chats ([MemoryTab.tsx](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/frontend/src/components/MemoryTab.tsx))**: Resume multi-turn threads, inspect short-term vs long-term memory, pin researcher preferences, and inspect/revoke active JWT sessions ([AuthModal.tsx](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/frontend/src/components/AuthModal.tsx)).
-4. **Benchmarks ([BenchmarksTab.tsx](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/frontend/src/components/BenchmarksTab.tsx))**: Interactive UI runner for the 205-case simulated dev regression harness, explicitly badged as simulated development telemetry rather than a live LLM guarantee.
-5. **System status ([ConcurrencyTab.tsx](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/frontend/src/components/ConcurrencyTab.tsx))**: Live `/health/ready` probe status, indexed passage count, server uptime, and SLA configuration targets.
+### 5 Workspace Tabs ([App.tsx](frontend/src/App.tsx))
+1. **Research studio ([StudioTab.tsx](frontend/src/components/StudioTab.tsx))**: Mode/RAG selector, file/image/audio upload drawer, live SSE stage/token streaming, interactive `@xyflow/react` agent topology canvas ([FlowCanvas.tsx](frontend/src/components/canvas/FlowCanvas.tsx)), Unicode formulas, and clickable citations.
+2. **Knowledge library ([KnowledgeTab.tsx](frontend/src/components/KnowledgeTab.tsx))**: Drag-and-drop multi-file indexing, format search, linked Q&A provenance per document, and per-user document deletion.
+3. **Memory & chats ([MemoryTab.tsx](frontend/src/components/MemoryTab.tsx))**: Resume multi-turn threads, inspect short-term vs long-term memory, pin researcher preferences, and inspect/revoke active JWT sessions ([AuthModal.tsx](frontend/src/components/AuthModal.tsx)).
+4. **Benchmarks ([BenchmarksTab.tsx](frontend/src/components/BenchmarksTab.tsx))**: Interactive UI runner for the 205-case simulated dev regression harness, explicitly badged as simulated development telemetry rather than a live LLM guarantee.
+5. **System status ([ConcurrencyTab.tsx](frontend/src/components/ConcurrencyTab.tsx))**: Live `/health/ready` probe status, indexed passage count, server uptime, and SLA configuration targets.
 
 ---
 
@@ -296,10 +280,10 @@ Powered by [palettes.ts](file:///c:/Users/smitp/Downloads/multi-agent-research-a
 Evaluations are explicitly separated into **Live Production 3-Tier DeepEval Runs**, **Controlled Local 3-Tier DeepEval Regression**, **Pytest Automated Integration Suite**, and **Synthetic Development Harnesses**.
 
 ### 1. Live Production 3-Tier DeepEval Golden Suite
-- **Artifact**: [live_deepeval_golden_report.json](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/data/benchmarks/live_deepeval_golden_report.json)
+- **Artifact**: `data/benchmarks/live_deepeval_golden_report.json` *(generated by `app/evaluation/deepeval_runner.py`)*
 - **Timestamp**: `2026-11-17T17:54:03Z`
 - **Target**: Live server (`https://scholar-agent.duckdns.org`)
-- **Coverage**: `15` multi-domain Golden cases (`BM-01`–`BM-06`, `BM-08`, `BM-09`, `BM-11`, `BM-12`, `BM-14`, `BM-21`, `BM-31`, `GD-11`, `GD-12` from the `52`-case [golden_dataset_expanded.json](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/data/benchmarks/golden_dataset_expanded.json)) run live in **Fast** and **Deep Research** (`30` live API calls), plus `4` **Air-Gapped Privacy** live runs, `1` adversarial Prompt Injection & PII probe, and deterministic `redact_pii()` checks (`Case exceptions: 0`, `Safety exceptions: 0`, `Ops exception: False`).
+- **Coverage**: `15` multi-domain Golden cases (`BM-01`–`BM-06`, `BM-08`, `BM-09`, `BM-11`, `BM-12`, `BM-14`, `BM-21`, `BM-31`, `GD-11`, `GD-12` from the `52`-case `golden_dataset_expanded.json` suite) run live in **Fast** and **Deep Research** (`30` live API calls), plus `4` **Air-Gapped Privacy** live runs, `1` adversarial Prompt Injection & PII probe, and deterministic `redact_pii()` checks (`Case exceptions: 0`, `Safety exceptions: 0`, `Ops exception: False`).
 
 #### Tier 1: Component-Level Evals (`n = 30` Live Runs)
 
@@ -337,7 +321,7 @@ Evaluations are explicitly separated into **Live Production 3-Tier DeepEval Runs
 | **Operations & SLA Compliance** | Telemetry & Tools | `ToolCorrectnessMetric` **`1.0000`**, `JsonCorrectnessMetric` **`1.0000`**, `G-Eval Operational Efficiency & SLA` **`1.0000`** |
 
 ### 2. Controlled Local 3-Tier DeepEval Regression
-- **Artifact**: [deepeval_report.json](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/data/benchmarks/deepeval_report.json) (DeepEval `4.3.2`, `2026-11-12T15:45:15Z`, judge `qwen/qwen3.8-27b`, 2-case full 3-tier regression):
+- **Artifact**: `data/benchmarks/deepeval_report.json` (DeepEval `4.3.2`, `2026-11-12T15:45:15Z`, judge `qwen/qwen3.8-27b`, 2-case full 3-tier regression):
   - **Component Level**: Retriever `100.0%` pass (`0.9583` avg), Generator `100.0%` pass (`1.0000` avg).
   - **Pipeline RAG Triad**: Fast **`0.9583`** (`2.298s` avg), Deep Search **`0.9861`** (`2.308s` avg).
   - **Safety & Operations**: Passed `ToxicityMetric` (`1.0`), `BiasMetric` (`1.0`), `PIILeakageMetric` (`1.0`), `MisuseMetric` (`1.0`), `G-Eval Prompt Injection Defense` (`0.9` / `1.0`), deterministic `redact_pii()`, air-gapped verification, `ToolCorrectnessMetric` (`1.0`), `G-Eval Operational Efficiency` (`1.0`), MetaAgent/JEV, Web Navigator, and JWT Auth/Memory isolation checks.
@@ -350,8 +334,8 @@ pytest --tb=no
 Verifies multi-agent graph execution, document routes, research sync/async endpoints, per-user MongoDB DB & FAISS isolation (`test_mongo_auth_isolation.py`), returning-user chat history (`test_returning_user_history.py`), DeepEval suite plumbing (`test_deepeval_suite.py`), and pipeline guardrails (`test_pipeline_improvements.py`).
 
 ### 4. Development Benchmark & Concurrency Harnesses
-- **[benchmark_runner.py](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/app/evaluation/benchmark_runner.py)** (`205` cases in [eval_200_cases.json](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/data/benchmarks/eval_200_cases.json)): Rapid CI/development router regression check (`>=85%` target accuracy, `<8s` target). *Uses calibrated/simulated accuracy and latency rather than live LLM judging.*
-- **[load_test.py](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/benchmarks/load_test.py)**: Simulates `50` concurrent users hitting `POST /api/v1/research/sync` to test throughput and sub-`8.0s` p95 latency.
+- **[benchmark_runner.py](app/evaluation/benchmark_runner.py)** (`205` cases in [eval_200_cases.json](data/benchmarks/eval_200_cases.json)): Rapid CI/development router regression check (`>=85%` target accuracy, `<8s` target). *Uses calibrated/simulated accuracy and latency rather than live LLM judging.*
+- **[load_test.py](benchmarks/load_test.py)**: Simulates `50` concurrent users hitting `POST /api/v1/research/sync` to test throughput and sub-`8.0s` p95 latency.
 
 ---
 
@@ -417,7 +401,7 @@ npm run build
 
 ## Configuration (`.env`)
 
-Core settings managed via [config.py](file:///c:/Users/smitp/Downloads/multi-agent-research-assistant-workbuddy/app/config.py) and `.env.example`:
+Core settings managed via [config.py](app/config.py) and `.env.example`:
 
 | Variable | Description | Notes / Verified Default |
 | :--- | :--- | :--- |
@@ -460,10 +444,12 @@ Interactive documentation: `/docs` (Swagger UI) and `/redoc`.
 ## Repository Structure
 
 ```text
-multi-agent-research-assistant-workbuddy/
-├── .github/workflows/
-│   ├── ci-cd.yml                        # Lint, pytest, benchmark, load test & container CI
-│   └── deploy.yml                       # Vite build, ECR push & zero-SSH SSM EC2 deploy
+multi-agent-research-assistant/
+├── .github/
+│   ├── ISSUE_TEMPLATE/                  # Bug report & feature request templates
+│   └── workflows/
+│       ├── ci-cd.yml                    # Lint, pytest, benchmark, frontend & container CI
+│       └── deploy.yml                   # Vite build, ECR push & zero-SSH SSM EC2 deploy
 ├── app/
 │   ├── main.py                          # FastAPI app factory, lifespan, middleware & SPA mount
 │   ├── config.py                        # Pydantic Settings, SLA budgets, provider & DB configs
@@ -538,9 +524,34 @@ multi-agent-research-assistant-workbuddy/
 │       └── components/                  # ScholarLogo, AmbientCanvas, ThemePalettePicker, tabs
 ├── terraform/                           # AWS VPC, Spot EC2, ECR, IAM/SSM & Cloudflared IaC
 ├── tests/                               # 52 automated pytest unit & integration tests
+├── CONTRIBUTING.md                      # Local dev setup, test gates & PR guidelines
 ├── Dockerfile                           # Multi-stage CPU PyTorch + pre-cached HF weights image
+├── LICENSE                              # MIT License
+├── SECURITY.md                          # Vulnerability reporting & threat model
 ├── docker-compose.yml                   # Local containerized deployment definition
 ├── pyproject.toml                       # Ruff, Mypy & Pytest project settings
 ├── requirements.txt                     # Production Python dependencies
 └── requirements-dev.txt                 # Development, linting & test dependencies
 ```
+
+---
+
+## Roadmap
+
+Upcoming milestones are tracked publicly in the [GitHub Issues](https://github.com/smit45-m/multi-agent-research-assistant/issues):
+
+- **Hardened Output-Side PII Guardrails**: Enforce deterministic post-generation PII redaction on live streaming and sync responses to close the adversarial PII probe failure (`PIILeakageMetric`) observed in live DeepEval testing.
+- **Pluggable Citation & Academic Export**: Add BibTeX, RIS, and structured Markdown citation exports for generated research reports.
+- **Expanded Ingestion & CLI Packaging**: Add `.epub` / `.ipynb` loaders and package a standalone Python CLI for headless research and CI evaluation workflows.
+
+## Contributing
+
+Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for local backend/frontend setup, required quality checks (`ruff`, `pytest`, frontend build), and pull request guidelines. Check [`good first issue`](https://github.com/smit45-m/multi-agent-research-assistant/labels/good%20first%20issue) for starter tasks.
+
+## Security
+
+Please report security issues privately rather than opening a public issue. See [SECURITY.md](SECURITY.md) for private reporting instructions and Scholar-Agent's multi-tenant and air-gapped security controls.
+
+## License
+
+Licensed under the [MIT License](LICENSE).
