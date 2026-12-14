@@ -12,7 +12,6 @@ from appearing in the UI by:
 import re
 from typing import List
 
-
 _SUBSCRIPT_MAP = str.maketrans("0123456789+-=()aeioruvxijkmn", "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑᵢₒᵣᵤᵥₓᵢⱼₖₘₙ")
 _SUPERSCRIPT_MAP = str.maketrans("0123456789+-=()niT", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱᵀ")
 

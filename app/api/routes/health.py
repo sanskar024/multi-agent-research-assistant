@@ -2,9 +2,11 @@
 Health and readiness probes for Kubernetes, Docker, and monitoring systems.
 """
 import time
+
 from fastapi import APIRouter, Request
-from app.config import get_settings
+
 from app.api.schemas.responses import HealthResponse
+from app.config import get_settings
 
 router = APIRouter(prefix="/health", tags=["Health"])
 START_TIME = time.time()

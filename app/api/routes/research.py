@@ -3,26 +3,39 @@ FastAPI research routes for multi-agent workflows, synchronous evaluation,
 and the 200+ test cases benchmark suite.
 """
 import json
+import threading
 import time
 import uuid
 from datetime import datetime, timezone
-from typing import Dict, Any, Optional
-from fastapi import APIRouter, Request, BackgroundTasks, HTTPException, Query, UploadFile, File, Form, Depends, status
+from typing import Any, Dict, Optional
+
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+    status,
+)
 from fastapi.responses import StreamingResponse
 
-from app.api.schemas.requests import ResearchQuery, BenchmarkRunRequest
+from app.api.schemas.requests import BenchmarkRunRequest, ResearchQuery
 from app.api.schemas.responses import (
-    ResearchResponse, 
-    SourceInfo, 
     AgentTelemetryInfo,
-    BenchmarkResponse
+    BenchmarkResponse,
+    ResearchResponse,
+    SourceInfo,
 )
 from app.auth.schemas import UserResponse
 from app.auth.security import get_optional_user
 from app.db.user_memory import UserMemoryService
 from app.db.user_repository import UserWorkspaceRepository, get_user_vector_store
-from app.tools.media_input import transcribe_audio_query
 from app.evaluation.benchmark_runner import BenchmarkEvaluator
+from app.tools.media_input import transcribe_audio_query
 from app.utils.logger import setup_logger
 
 logger = setup_logger(__name__, "INFO")
@@ -265,7 +278,6 @@ async def create_research_task(
     )
     return response
 
-import threading
 
 _SYNTHESIS_CACHE: Dict[str, tuple[float, ResearchResponse]] = {}
 _SYNTHESIS_IN_FLIGHT: Dict[str, threading.Event] = {}

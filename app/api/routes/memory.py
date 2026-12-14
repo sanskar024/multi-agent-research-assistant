@@ -1,5 +1,6 @@
 """Per-user private short-term & long-term memory inspection and management endpoints."""
 from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 

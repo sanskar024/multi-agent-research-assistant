@@ -1,5 +1,5 @@
 """Request-local graph state; absent measurements remain null."""
-from typing import TypedDict, Any
+from typing import Any, TypedDict
 
 
 class ResearchState(TypedDict, total=False):

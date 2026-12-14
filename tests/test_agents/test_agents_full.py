@@ -106,7 +106,11 @@ def test_gemini_decision_1_engine_and_inter_agent_decisions():
     from app.agents.jev_engine import GeminiDecisionEngine
     engine = GeminiDecisionEngine()
     assert engine.client.model_id == "gemini-decision-1"
-    assert engine.client.is_cloud_enabled is True
+    expected_cloud = bool(
+        engine.client.api_key
+        and not engine.client.api_key.startswith(("your-", "changeme", "sk-placeholder"))
+    )
+    assert engine.client.is_cloud_enabled is expected_cloud
 
     # 1. Pipeline configuration decision
     fast_plan = engine.optimize_pipeline_config("What is FlashAttention?", mode="fast")

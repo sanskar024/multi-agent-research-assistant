@@ -4,8 +4,9 @@ evaluates citation alignment, and guarantees factual integrity across the multi-
 """
 import re
 import time
-from typing import Dict, Any, List
-from app.rag.relevance import evidence_diagnostics, tokens
+from typing import Any, Dict
+
+from app.rag.relevance import evidence_diagnostics
 
 
 class FactCheckerAgent:
@@ -26,14 +27,12 @@ class FactCheckerAgent:
         draft = state.get("final_report", "")
         sources = state.get("sources_cited", [])
         docs = state.get("retrieved_documents", [])
-        query = state.get("query", "")
-        
+
         diagnostics = evidence_diagnostics(draft, sources)
         
         # Calculate factual grounding metric
         total_sources = len(sources)
-        valid_citations = len(diagnostics.get("cited_source_ids", []))
-        
+
         # Cross-reference analysis: detect disagreements or conflicts across passages
         contradictions = []
         if len(sources) >= 2:

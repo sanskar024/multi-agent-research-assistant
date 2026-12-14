@@ -3,30 +3,33 @@ Production FastAPI application for the Multi-Agent Research Assistant.
 Containerized with Docker and optimized for 50+ concurrent users with sub-8-second latency.
 """
 import logging
-import uvicorn
-from pathlib import Path
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Optional
 
+import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, FileResponse
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.config import get_settings
-from app.utils.logger import setup_logger
-from app.utils.exceptions import (
-    ResearchAssistantError, 
-    AgentError, 
-    RetrievalError, 
-    DocumentProcessingError, 
-    RateLimitError
-)
-from app.api.schemas.responses import ErrorResponse
-from app.api.middleware import APIKeyMiddleware, RateLimitMiddleware, RequestIDMiddleware, configure_cors
-from app.api.routes import health, research, documents, auth, history, memory
-from app.rag.vector_store import VectorStoreManager
 from app.agents.graph import ResearchGraph
+from app.api.middleware import (
+    APIKeyMiddleware,
+    RateLimitMiddleware,
+    RequestIDMiddleware,
+    configure_cors,
+)
+from app.api.routes import auth, documents, health, history, memory, research
+from app.api.schemas.responses import ErrorResponse
+from app.config import get_settings
+from app.rag.vector_store import VectorStoreManager
+from app.utils.exceptions import (
+    DocumentProcessingError,
+    RateLimitError,
+    ResearchAssistantError,
+)
+from app.utils.logger import setup_logger
 
 logger = setup_logger("multi_agent_api", logging.INFO)
 settings = get_settings()

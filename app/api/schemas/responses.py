@@ -1,6 +1,7 @@
 """Response contracts distinguish evidence diagnostics from measured accuracy."""
-from typing import Optional, Any
 from datetime import datetime, timezone
+from typing import Any, Optional
+
 from pydantic import BaseModel, Field
 
 

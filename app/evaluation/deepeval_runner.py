@@ -1091,6 +1091,7 @@ def evaluate_product_subsystems() -> Dict[str, Any]:
     }
 
     import mongomock  # dev-only in-memory MongoDB double; keeps offline evals off production Atlas
+
     from app.db.mongo_engine import MultiTenantMongoManager
 
     iso_mgr = MultiTenantMongoManager(client=mongomock.MongoClient())

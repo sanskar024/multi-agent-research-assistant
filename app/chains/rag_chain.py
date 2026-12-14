@@ -1,17 +1,17 @@
 """
 Core RAG chain integrating retrieval and generation using LCEL.
 """
-from typing import Optional, Any, Dict
+from typing import Optional
 
-from langchain_core.runnables import Runnable, RunnablePassthrough
-from langchain_core.output_parsers import StrOutputParser
 from langchain_core.documents import Document
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.runnables import Runnable, RunnablePassthrough
 from langchain_openai import ChatOpenAI
 
-from app.config import get_settings
-from app.utils.logger import setup_logger
-from app.rag.vector_store import VectorStoreManager
 from app.chains.prompts import get_prompt_template
+from app.config import get_settings
+from app.rag.vector_store import VectorStoreManager
+from app.utils.logger import setup_logger
 
 logger = setup_logger(__name__, "INFO")
 
@@ -66,7 +66,8 @@ def create_rag_chain(
     # Check if vector store is initialized
     if vector_store_manager.vector_store is None:
         logger.warning("Vector store is not initialized. Chain may fail on execution.")
-        retriever = lambda q: []
+        def retriever(_q):
+            return []
     else:
         retriever = vector_store_manager.vector_store.as_retriever(
             search_type="similarity",

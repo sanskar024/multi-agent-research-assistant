@@ -10,12 +10,11 @@ import logging
 import os
 import re
 import threading
-import time
-from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 from urllib.parse import urlparse
 
 from app.config import get_settings
-from app.rag.relevance import grounded_sentences, relevance, tokens
+from app.rag.relevance import grounded_sentences, relevance
 
 logger = logging.getLogger(__name__)
 
@@ -459,6 +458,7 @@ def local_vision_ocr(image_bytes: bytes, prompt: str) -> Optional[str]:
     (e.g. `qwen3.5:latest`, `llava`, `gemma3`) with zero cloud egress.
     """
     import base64
+
     import httpx
 
     discovery = list_local_llm_models()

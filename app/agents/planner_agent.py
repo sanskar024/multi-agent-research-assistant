@@ -1,6 +1,7 @@
 """Bounded, query-preserving decomposition; simple questions need no planning LLM."""
 import re
 import time
+
 from app.chains.llm import call_model
 from app.rag.relevance import tokens
 

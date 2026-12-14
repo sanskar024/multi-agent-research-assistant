@@ -5,8 +5,8 @@ from app.db.mongo_engine import (
     make_user_db_name,
     reset_mongo_manager,
 )
-from app.db.user_repository import UserWorkspaceRepository, get_user_vector_store
 from app.db.user_memory import UserMemoryService
+from app.db.user_repository import UserWorkspaceRepository, get_user_vector_store
 
 __all__ = [
     "MultiTenantMongoManager",

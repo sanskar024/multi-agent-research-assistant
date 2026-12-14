@@ -2,7 +2,7 @@
 LangChain callbacks for system observability, tracking usage, latency, and logging.
 """
 import time
-from typing import Dict, Any, List, Union
+from typing import Any, Dict, List, Union
 
 from langchain_core.callbacks.base import BaseCallbackHandler
 from langchain_core.outputs import LLMResult
@@ -97,7 +97,7 @@ class LoggingCallback(BaseCallbackHandler):
         logger.info(f"Chain execution started. Inputs keys: {list(inputs.keys())}")
 
     def on_chain_end(self, outputs: Dict[str, Any], **kwargs: Any) -> Any:
-        logger.info(f"Chain execution finished successfully.")
+        logger.info("Chain execution finished successfully.")
 
     def on_chain_error(self, error: Union[Exception, KeyboardInterrupt], **kwargs: Any) -> Any:
         logger.error(f"Chain execution failed with error: {str(error)}")

@@ -3,7 +3,9 @@ import json
 import re
 import threading
 import time
+
 import httpx
+
 from app.config import get_settings
 from app.utils.logger import setup_logger
 
@@ -121,7 +123,11 @@ class BoundedLLM:
             raise ModelUnavailable(self.failure)
 
         # STRICT AIR-GAPPED PRIVACY MODE: ZERO EXTERNAL CLOUD CALLS
-        from app.rag.privacy_guard import is_air_gapped, call_local_llm, get_last_local_model
+        from app.rag.privacy_guard import (
+            call_local_llm,
+            get_last_local_model,
+            is_air_gapped,
+        )
         if self.privacy_mode or is_air_gapped():
             local_text = call_local_llm(system, prompt, model=self.model, max_tokens=max_tokens)
             if local_text:
@@ -142,7 +148,7 @@ class BoundedLLM:
         self.calls += 1
         try:
             if self.backend is not None:
-                from langchain_core.messages import SystemMessage, HumanMessage
+                from langchain_core.messages import HumanMessage, SystemMessage
                 result = self.backend.invoke([SystemMessage(content=system), HumanMessage(content=prompt)])
                 text = result.content
             else:
@@ -400,7 +406,11 @@ class BoundedLLM:
 
     def stream_complete(self, system, prompt, max_tokens=2500):
         """Yields streamed text chunks in real-time from local LLM (when air-gapped) or Gemini/Groq."""
-        from app.rag.privacy_guard import is_air_gapped, stream_local_llm, get_last_local_model
+        from app.rag.privacy_guard import (
+            get_last_local_model,
+            is_air_gapped,
+            stream_local_llm,
+        )
         if self.privacy_mode or is_air_gapped():
             yielded = False
             for chunk in stream_local_llm(system, prompt, model=self.model, max_tokens=max_tokens):

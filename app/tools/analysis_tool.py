@@ -2,10 +2,13 @@
 Analysis tool for comparing sources and summarizing findings.
 """
 import json
-from typing import List, Dict, Any
+from typing import Any, Dict, List
+
+from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
-from langchain_core.messages import SystemMessage, HumanMessage
+
 from app.config import get_settings
+
 
 class AnalysisTool:
     """Tool for analyzing and synthesizing information from multiple sources."""

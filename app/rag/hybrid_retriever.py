@@ -3,8 +3,10 @@ import math
 import re
 import threading
 from collections import Counter, defaultdict
+
 from langchain_core.documents import Document
-from app.rag.relevance import tokens, fingerprint, relevance
+
+from app.rag.relevance import fingerprint, relevance, tokens
 
 
 def source_allowed(metadata, filters):
@@ -65,7 +67,7 @@ class HybridRetriever:
     def _get_advanced_rag(self, documents):
         if self._vectorless is None:
             try:
-                from app.rag.advanced_rag import VectorlessRAG, AgenticRAG
+                from app.rag.advanced_rag import AgenticRAG, VectorlessRAG
                 self._vectorless = VectorlessRAG()
                 self._vectorless.fit(documents)
                 self._agentic = AgenticRAG(hybrid_retriever=self, vectorless_rag=self._vectorless)

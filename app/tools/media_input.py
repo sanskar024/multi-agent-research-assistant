@@ -10,7 +10,9 @@ import threading
 import time
 import warnings
 from pathlib import Path
+
 from fastapi import HTTPException
+
 from app.config import get_settings
 
 IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}

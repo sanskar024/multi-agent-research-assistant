@@ -16,16 +16,16 @@ Multi-format document loading utilities supporting 15+ sources:
 14. PubMed biomedical abstracts (pubmed:query)
 15. Live Web URLs & news (http://, https://)
 """
-import os
-import json
 import csv
 import datetime
+import json
 from pathlib import Path
-from typing import List, Union, Dict, Any, Optional
+from typing import Any, Dict, List, Optional, Union
 
 from langchain_core.documents import Document
-from app.utils.logger import setup_logger
+
 from app.utils.exceptions import DocumentProcessingError
+from app.utils.logger import setup_logger
 
 logger = setup_logger(__name__, "INFO")
 
@@ -94,7 +94,13 @@ def _load_pdf(file_path: Path, privacy_mode: bool = False) -> List[Document]:
 
     # 4. Multimodal Vision OCR Fallback (for image-based PDFs, slide decks, presentations)
     try:
-        import fitz, base64, httpx, concurrent.futures, hashlib
+        import base64
+        import concurrent.futures
+        import hashlib
+
+        import fitz
+        import httpx
+
         from app.config import get_settings
         settings = get_settings()
 
@@ -412,7 +418,7 @@ def load_from_url(url: str) -> List[Document]:
             for el in soup(["script", "style", "nav", "footer", "header"]):
                 el.extract()
             text = soup.get_text(separator="\n")
-            clean_lines = [l.strip() for l in text.splitlines() if l.strip()]
+            clean_lines = [line.strip() for line in text.splitlines() if line.strip()]
             doc = Document(
                 page_content="\n".join(clean_lines[:500]), # reasonable cap
                 metadata={"source_path": url, "format": "web_url", "title": soup.title.string if soup.title else url}
@@ -428,8 +434,9 @@ def fetch_arxiv_papers(query: str, max_results: int = 3) -> List[Document]:
     if is_air_gapped():
         logger.info("Blocked external ArXiv fetch in air-gapped privacy mode.")
         return []
-    import httpx
     import xml.etree.ElementTree as ET
+
+    import httpx
     logger.info(f"Fetching academic papers from ArXiv for query: '{query}'")
     try:
         params = {
@@ -472,7 +479,6 @@ def fetch_wikipedia_summary(query: str) -> List[Document]:
     import httpx
     try:
         with httpx.Client(timeout=6.0) as client:
-            url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{httpx.URL(query).raw_path.decode()}"
             resp = client.get(f"https://en.wikipedia.org/api/rest_v1/page/summary/{query.replace(' ', '_')}")
             if resp.status_code == 200:
                 data = resp.json()

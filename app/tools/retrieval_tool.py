@@ -1,9 +1,12 @@
 """
 Vector store retrieval tool.
 """
-from typing import List, Dict, Any
+from typing import Any, Dict, List
+
 from langchain_core.tools import tool
+
 from app.rag.vector_store import VectorStoreManager
+
 
 class RetrievalTool:
     """Wrapper for VectorStoreManager for agent use."""

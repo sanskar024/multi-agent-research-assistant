@@ -1,14 +1,15 @@
 """Bounded public search with caching and thread-safe resilience."""
 import concurrent.futures
-import json
 import re
-import time
 import threading
+import time
 import warnings
 import xml.etree.ElementTree as ET
 from urllib.parse import quote, urlparse
+
 import httpx
 from langchain_core.tools import tool
+
 from app.config import get_settings
 from app.rag.relevance import STOPWORDS, relevance
 
@@ -233,8 +234,8 @@ class WebSearchTool:
         return out
 
     def search(self, query, max_results=5, timeout=None, wikipedia=True):
-        from app.rag.privacy_guard import is_air_gapped
         from app.chains.llm import get_shared_client
+        from app.rag.privacy_guard import is_air_gapped
         if is_air_gapped():
             self.last_warning = "Air-gapped privacy mode active: external web search is disabled."
             return []
@@ -283,7 +284,6 @@ class WebSearchTool:
                 ][:2] or wiki_hits[:1])
 
                 # Comparative queries often name two entities (e.g., Raft vs Paxos, or PostgreSQL vs MySQL)
-                rem_cmp = budget - (time.monotonic() - started)
                 cmp_sides = []
                 m_two = re.search(
                     r"(?:\bcompare\b|\bdifference\s+between\b)\s+([^?.!,;]+?)\s+(?:and|vs\.?|versus|with)\s+([^?.!,;]+)",

@@ -1,16 +1,18 @@
 """Adaptive direct/graph execution with bounded evidence refinement and review."""
 import time
-from langgraph.graph import StateGraph, START, END
-from app.agents.state import ResearchState, create_initial_state
+
+from langgraph.graph import END, START, StateGraph
+
+from app.agents.analyzer_agent import AnalyzerAgent
+from app.agents.fact_checker_agent import FactCheckerAgent
+from app.agents.meta_agent import MetaAgent
 from app.agents.planner_agent import PlannerAgent
 from app.agents.retriever_agent import RetrieverAgent
-from app.agents.analyzer_agent import AnalyzerAgent
-from app.agents.writer_agent import WriterAgent
-from app.agents.fact_checker_agent import FactCheckerAgent
+from app.agents.state import ResearchState, create_initial_state
 from app.agents.supervisor_agent import SupervisorAgent
-from app.agents.meta_agent import MetaAgent
-from app.chains.router import ResearchRouter
+from app.agents.writer_agent import WriterAgent
 from app.chains.llm import BoundedLLM
+from app.chains.router import ResearchRouter
 from app.tools.search_tool import WebSearchTool
 
 
@@ -87,7 +89,11 @@ class ResearchGraph:
 
     def run(self, query, rag_mode="auto", orchestrator="auto", **options):
         started = time.perf_counter()
-        from app.rag.privacy_guard import air_gapped_scope, get_last_local_model, set_last_local_model
+        from app.rag.privacy_guard import (
+            air_gapped_scope,
+            get_last_local_model,
+            set_last_local_model,
+        )
 
         requested_privacy = bool(options.get("privacy_mode") or options.get("mode") == "privacy")
         with air_gapped_scope(active=requested_privacy):

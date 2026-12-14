@@ -1,6 +1,8 @@
 """Optional local semantic embeddings. Never send local-model names to an unrelated API."""
 from functools import lru_cache
+
 from langchain_core.embeddings import Embeddings
+
 from app.config import get_settings
 
 

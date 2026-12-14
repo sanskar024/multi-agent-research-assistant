@@ -1,5 +1,6 @@
 """Per-user private chat history, thread retrieval, and file-to-Q&A provenance routes."""
 from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.auth.schemas import UserResponse

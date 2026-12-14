@@ -1,5 +1,6 @@
 """Validated inputs for adaptive research and reproducible evaluation."""
 from typing import Literal, Optional
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 

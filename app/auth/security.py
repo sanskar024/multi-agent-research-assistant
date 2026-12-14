@@ -1,14 +1,15 @@
 """JWT token creation, stateful session validation, and FastAPI authorization dependencies."""
-from datetime import datetime, timedelta, timezone
-from typing import Optional, Dict, Any, Tuple
 import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, Optional, Tuple
+
 import jwt
 from fastapi import Depends, HTTPException, Request, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app.config import get_settings
-from app.auth.database import get_auth_db, AuthDatabase
+from app.auth.database import AuthDatabase, get_auth_db
 from app.auth.schemas import UserResponse
+from app.config import get_settings
 
 security_scheme = HTTPBearer(auto_error=False)
 mandatory_security_scheme = HTTPBearer(auto_error=False)

@@ -1,7 +1,9 @@
 """Authentication and authorization endpoints (JWT signup, login, session revocation, password management)."""
 from typing import List
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from app.auth.database import AuthDatabase, get_auth_db
 from app.auth.schemas import (
     AdminUserUpdateRequest,
     ChangePasswordRequest,
@@ -11,7 +13,6 @@ from app.auth.schemas import (
     UserResponse,
     UserSignUpRequest,
 )
-from app.auth.database import get_auth_db, AuthDatabase
 from app.auth.security import (
     create_access_token,
     get_current_user,

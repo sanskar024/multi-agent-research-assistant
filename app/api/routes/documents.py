@@ -4,17 +4,27 @@ Document management routes supporting 15+ multi-format sources with strict per-u
 import hashlib
 import os
 import uuid
-import aiofiles
 from datetime import datetime, timezone
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Request, UploadFile, File, Form, HTTPException, status
 
-from app.api.schemas.responses import DocumentResponse, DocumentListResponse
+import aiofiles
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Request,
+    UploadFile,
+    status,
+)
+
+from app.api.schemas.responses import DocumentListResponse, DocumentResponse
 from app.auth.schemas import UserResponse
 from app.auth.security import get_optional_user
 from app.db.user_repository import UserWorkspaceRepository, get_user_vector_store
-from app.rag.document_loader import load_document, SUPPORTED_LOCAL_FORMATS
 from app.rag.chunking import split_documents
+from app.rag.document_loader import SUPPORTED_LOCAL_FORMATS, load_document
 from app.utils.logger import setup_logger
 
 logger = setup_logger(__name__, "INFO")

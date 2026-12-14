@@ -10,7 +10,10 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
-ignore = []
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/evaluation/deepeval_runner.py" = ["E402"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -24,6 +27,7 @@ addopts = "-ra -q"
 testpaths = [
     "tests",
 ]
+asyncio_default_fixture_loop_scope = "function"
 filterwarnings = [
     "ignore:.*renamed to `ddgs`.*:RuntimeWarning",
     "ignore::pytest.PytestConfigWarning",

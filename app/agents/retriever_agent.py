@@ -1,8 +1,9 @@
 """Retrieve relevant evidence, preserve provenance, reject unrelated results."""
 import re
 import time
+
 from app.config import get_settings
-from app.rag.hybrid_retriever import HybridRetriever, source_allowed
+from app.rag.hybrid_retriever import HybridRetriever
 from app.rag.relevance import fingerprint, relevance, tokens
 from app.tools.search_tool import WebSearchTool
 

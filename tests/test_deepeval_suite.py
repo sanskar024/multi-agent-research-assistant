@@ -17,8 +17,6 @@ import json
 from pathlib import Path
 import pytest
 
-from app.evaluation.deepeval_runner import run_full_deepeval_suite
-
 REPORT_PATH = Path(__file__).resolve().parent.parent / "data" / "benchmarks" / "deepeval_report.json"
 
 
@@ -28,6 +26,12 @@ def deepeval_report():
         data = json.loads(REPORT_PATH.read_text(encoding="utf-8"))
         if "rag_eval_suite_taxonomy" in data:
             return data
+    pytest.importorskip(
+        "deepeval",
+        reason="Install optional deepeval package to generate live 3-tier DeepEval report",
+    )
+    from app.evaluation.deepeval_runner import run_full_deepeval_suite
+
     return run_full_deepeval_suite(str(REPORT_PATH), limit=2)
 
 

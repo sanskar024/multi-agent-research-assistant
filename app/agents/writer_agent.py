@@ -2,9 +2,14 @@
 import json
 import re
 import time
-from app.chains.llm import call_model, ModelUnavailable
+
+from app.chains.llm import call_model
 from app.rag.privacy_guard import sanitize_untrusted_text
-from app.rag.relevance import evidence_diagnostics, grounded_sentences, relevance, tokens
+from app.rag.relevance import (
+    evidence_diagnostics,
+    grounded_sentences,
+    relevance,
+)
 
 SYSTEM = r"""You are an expert teacher, analyst, and technical communicator, and a rigorous research assistant.
 

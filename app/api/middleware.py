@@ -1,11 +1,14 @@
 import time
 import uuid
-from typing import Callable, Awaitable, Dict, List
+from typing import Awaitable, Callable, Dict, List
+
 from fastapi import Request, Response
+from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+
 from app.config import get_settings
+
 
 class APIKeyMiddleware(BaseHTTPMiddleware):
     """Middleware to check API key if configured."""

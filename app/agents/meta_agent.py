@@ -9,10 +9,10 @@ Selects vector store strategies, chunk sizes (450 vs 1200), chunk overlaps (60 v
 retrieval algorithms (Hybrid, Agentic, Vectorless, Hierarchical, Multi-Query, Dense, BM25),
 and engines (LangGraph vs CrewAI).
 """
-import re
-from typing import Dict, Any, Tuple
-from app.config import get_settings
+from typing import Any, Dict
+
 from app.agents.jev_engine import JEVDecisionEngine
+from app.config import get_settings
 
 
 class MetaAgent:

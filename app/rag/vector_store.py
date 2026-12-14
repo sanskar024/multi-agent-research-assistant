@@ -9,7 +9,9 @@ import shutil
 import threading
 import uuid
 from pathlib import Path
+
 from langchain_core.documents import Document
+
 from app.config import get_settings
 from app.rag.embeddings import get_embedding_model
 from app.utils.exceptions import RetrievalError

@@ -3,7 +3,8 @@ Multi-step LLM routing workflows and prompt optimization in LangChain.
 Dynamically routes queries across 15+ multi-format sources and configures
 the multi-agent retrieval pipeline for maximum accuracy and efficiency.
 """
-from typing import Dict, Any, List
+from typing import List
+
 from pydantic import BaseModel, Field
 
 from app.utils.logger import setup_logger
@@ -39,6 +40,7 @@ class ResearchRouter:
     def execution_plan(self, query: str, mode="auto", rag_mode="auto", orchestrator="auto", depth=None, max_sources=10, corpus_size=0, precomputed_decision=None, privacy_mode=False):
         """Deterministic budget routing; explicit user choices take priority over heuristics."""
         import re
+
         from app.config import get_settings
         settings = get_settings()
         words = query.split()

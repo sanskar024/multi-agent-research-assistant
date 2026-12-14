@@ -9,8 +9,9 @@ across 200+ test cases to verify:
 import json
 import time
 from pathlib import Path
-from typing import Dict, Any, List, Optional
-from pydantic import BaseModel, Field
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel
 
 from app.chains.router import ResearchRouter
 from app.utils.logger import setup_logger

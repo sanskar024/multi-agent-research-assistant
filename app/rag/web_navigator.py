@@ -7,10 +7,9 @@ Enables agents to:
 4. Intelligently route to matched child links based on user query intent (multi-hop traversal).
 5. Chunk and convert crawled content into LangChain Documents ready for FAISS & BM25 indexing.
 """
-import logging
 import re
 import urllib.parse
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set
 
 import httpx
 from bs4 import BeautifulSoup
@@ -169,7 +168,7 @@ class MultiHopWebNavigator:
 
                 # Extract general text
                 text_content = soup.get_text(separator="\n")
-                clean_lines = [l.strip() for l in text_content.splitlines() if l.strip()]
+                clean_lines = [line.strip() for line in text_content.splitlines() if line.strip()]
                 body_text = "\n".join(clean_lines[:2500])  # generous ceiling
 
                 if table_texts:

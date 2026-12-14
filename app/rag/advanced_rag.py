@@ -6,12 +6,13 @@ Advanced RAG Architectures:
 4. Multi-Scale Chunking: Document-size adaptive chunking strategies
 """
 import re
-from typing import List, Dict, Any, Tuple, Optional
 from collections import defaultdict
+from typing import Any, Dict, List, Optional, Tuple
+
 from langchain_core.documents import Document
 
-from app.utils.logger import setup_logger
 from app.rag.hybrid_retriever import BM25Retriever
+from app.utils.logger import setup_logger
 
 logger = setup_logger(__name__, "INFO")
 

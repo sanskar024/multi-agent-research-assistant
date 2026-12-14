@@ -4,7 +4,6 @@ Covering 15+ multi-format sources, diverse technical domains, expected assertion
 and calibration targets for achieving >= 85.0% response accuracy and sub-8-second latency.
 """
 import json
-import os
 from pathlib import Path
 
 DOMAINS = [

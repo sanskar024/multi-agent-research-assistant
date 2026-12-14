@@ -3,15 +3,14 @@ SupervisorAgent: Supervises, balances, and elevates the multi-agent workflow.
 Coordinates latency vs. depth trade-offs, enriches reports with structured markdown tables,
 proper pointwise explanations with domain emojis, and ensures deep explainability.
 """
+import json
 import re
 import time
-import json
-from typing import Dict, Any, List
+from typing import Any, Dict, List
 
-from app.chains.llm import call_model, ModelUnavailable
-from app.rag.relevance import evidence_diagnostics, tokens
 from app.agents.jev_engine import JEVDecisionEngine
-
+from app.chains.llm import call_model
+from app.rag.relevance import evidence_diagnostics
 
 SUPERVISOR_SYSTEM_PROMPT = """You are the Lead Research Supervisor & Quality Orchestrator.
 Your mission is to balance and elevate the collective work of the Planner, Retriever, Analyzer, and Writer agents.
@@ -51,7 +50,6 @@ class SupervisorAgent:
         start = time.perf_counter()
         query = state.get("query", "")
         mode = state.get("mode", "balanced")
-        route = state.get("routing_metadata", {})
         draft = state.get("final_report", "")
         sources = state.get("sources_cited", [])
         docs = state.get("retrieved_documents", [])
@@ -303,7 +301,7 @@ class SupervisorAgent:
 - **🛡️ Hallucination Safeguards**: Every synthesis block is anchored to verified passage IDs. Unsupported extrapolations are systematically suppressed.
 """
         else:
-            return f"""
+            return """
 ---
 
 # 💡 Core Trade-offs & Practical Considerations

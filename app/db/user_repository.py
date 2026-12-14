@@ -230,7 +230,9 @@ class UserWorkspaceRepository:
             if not fdoc:
                 continue
             matched_names.append(fdoc.get("filename", fid))
-            existing_links = [l for l in (fdoc.get("qa_links") or []) if l.get("chat_id") != chat_id]
+            existing_links = [
+                link for link in (fdoc.get("qa_links") or []) if link.get("chat_id") != chat_id
+            ]
             updated_links = [link_entry] + existing_links
             self.files.update_one(
                 {"document_id": fid},

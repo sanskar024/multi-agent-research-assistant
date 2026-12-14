@@ -1,8 +1,8 @@
 """
 Structured JSON logging utilities.
 """
-import logging
 import json
+import logging
 from datetime import datetime
 from typing import Any, Dict
 
