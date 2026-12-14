@@ -1,6 +1,6 @@
 [project]
 name = "multi-agent-research-assistant"
-version = "1.0.0"
+version = "1.0.1"
 description = "Multi-Agent AI Research Assistant"
 requires-python = ">=3.11"
 

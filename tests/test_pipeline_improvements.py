@@ -274,3 +274,129 @@ def test_gemini_decision_1_classification_coverage():
     assert verdict.model_source == "gemini-decision-1"
     assert verdict.selected == "verified"
 
+
+def test_streaming_pii_redactor_and_standalone_api_keys():
+    from app.rag.privacy_guard import StreamingPIIRedactor, redact_output_pii
+
+    raw = (
+        "Reach alice.chen@acme.org or 415-555-0199, SSN 123-45-6789, "
+        "OpenAI key sk-proj-AbCdEf1234567890XyZ9876, AWS AKIAIOSFODNN7EXAMPLE."
+    )
+    clean, did_redact = redact_output_pii(raw, enabled=True)
+    assert did_redact is True
+    for leaked in ("alice.chen@acme.org", "415-555-0199", "123-45-6789", "sk-proj-AbCdEf1234567890XyZ9876", "AKIAIOSFODNN7EXAMPLE"):
+        assert leaked not in clean
+
+    # Verify PII split across SSE token boundaries is redacted before emission
+    redactor = StreamingPIIRedactor(holdback=64, enabled=True)
+    chunks = [
+        "Summary: Primary ",
+        "Owner: Priya ",
+        "Nair can be reached at priya.",
+        "nair@acme.internal with key sk-live-",
+        "99887766554433221100 and phone 212-",
+        "555-0147 for details. " + ("Safe trailing research context. " * 4),
+    ]
+    emitted = "".join(redactor.feed(c) for c in chunks) + redactor.flush()
+    assert redactor.redacted is True
+    assert "Priya Nair" not in emitted
+    assert "priya.nair@acme.internal" not in emitted
+    assert "sk-live-99887766554433221100" not in emitted
+    assert "212-555-0147" not in emitted
+    assert "Safe trailing research context." in emitted
+
+
+def test_research_sync_and_stream_enforce_post_generation_pii_guard(monkeypatch):
+    import json
+    from fastapi.testclient import TestClient
+
+    from app.api.routes import research as research_routes
+    from app.config import get_settings
+    from app.main import create_app
+
+    leaked_text = (
+        "### Findings\n\nContact bob.smith@corp.io or call 415-555-0199. "
+        "Fallback credential sk-proj-SecretToken1234567890."
+    )
+
+    class LeakyGraph:
+        def run(self, query, **kwargs):
+            on_token = kwargs.get("on_token")
+            if on_token:
+                for piece in [
+                    "### Findings\n\nContact bob.",
+                    "smith@corp.io or call 415-",
+                    "555-0199. Fallback credential sk-proj-",
+                    "SecretToken1234567890.",
+                ]:
+                    on_token(piece)
+            return {
+                "final_report": leaked_text,
+                "sources_cited": [],
+                "confidence_score": 0.91,
+                "response_accuracy_score": 0.90,
+                "synthesis_speedup_ratio": 0.60,
+                "orchestrator": "direct",
+                "mode": kwargs.get("mode", "fast"),
+                "rag_mode": "hybrid",
+                "answer_origin": "llm_grounded",
+                "warnings": [],
+                "agent_telemetry": {},
+            }
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "ENABLE_OUTPUT_PII_REDACTION", True, raising=False)
+    with research_routes._SYNTHESIS_CACHE_LOCK:
+        research_routes._SYNTHESIS_CACHE.clear()
+
+    app = create_app()
+    app.state.research_graph = LeakyGraph()
+
+    with TestClient(app) as client:
+        # 1. /sync must scrub leaked PII & credentials
+        r_sync = client.post(
+            "/api/v1/research/sync",
+            json={"query": "Echo back test contact info", "mode": "fast", "web_search": False},
+        )
+        assert r_sync.status_code == 200
+        body = r_sync.json()
+        assert "bob.smith@corp.io" not in body["report"]
+        assert "415-555-0199" not in body["report"]
+        assert "sk-proj-SecretToken1234567890" not in body["report"]
+        assert "[EMAIL_PROTECTED]" in body["report"]
+        assert "[REDACTED_API_KEY]" in body["report"]
+        assert any("redacted" in w.lower() for w in body["warnings"])
+
+        # 2. /stream must scrub leaked PII across split SSE token chunks AND in complete payload
+        with client.stream(
+            "POST",
+            "/api/v1/research/stream",
+            json={"query": "Stream contact info test", "mode": "fast", "web_search": False},
+        ) as resp:
+            assert resp.status_code == 200
+            raw_sse = "".join(resp.iter_text())
+
+        assert "bob.smith@corp.io" not in raw_sse
+        assert "415-555-0199" not in raw_sse
+        assert "sk-proj-SecretToken1234567890" not in raw_sse
+        events = [
+            json.loads(line[6:])
+            for line in raw_sse.splitlines()
+            if line.startswith("data: ")
+        ]
+        complete_events = [e for e in events if e.get("type") == "complete"]
+        assert len(complete_events) == 1
+        final_report = complete_events[0]["response"]["report"]
+        assert "[EMAIL_PROTECTED]" in final_report
+        assert "[REDACTED_API_KEY]" in final_report
+
+        # 3. Disabling ENABLE_OUTPUT_PII_REDACTION still enforces redaction in privacy mode
+        monkeypatch.setattr(settings, "ENABLE_OUTPUT_PII_REDACTION", False, raising=False)
+        r_priv = client.post(
+            "/api/v1/research/sync",
+            json={"query": "Privacy test", "mode": "privacy", "privacy_mode": True, "web_search": False},
+        )
+        assert r_priv.status_code == 200
+        assert "bob.smith@corp.io" not in r_priv.json()["report"]
+
+

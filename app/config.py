@@ -71,6 +71,7 @@ class Settings(BaseSettings):
     LOCAL_OPENAI_URL: str = "http://127.0.0.1:1234/v1"
     LOCAL_LLM_NUM_CTX: int = Field(default=4096, ge=1024, le=32768)
     PRIVACY_BUDGET_SECONDS: float = Field(default=90, ge=5, le=240)
+    ENABLE_OUTPUT_PII_REDACTION: bool = True
 
     # Core JWT Authentication & Authorization + Per-User MongoDB Isolation
     JWT_SECRET_KEY: str = "9f8b2c4e1a7d5f0e3b6a9c2d4e8f1a7b5c3e6a9d2f4b7c1e5a8d0f3b6c9e2a5f"

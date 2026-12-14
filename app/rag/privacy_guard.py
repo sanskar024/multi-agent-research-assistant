@@ -37,6 +37,10 @@ PII_PATTERNS = [
         ),
         "token=[REDACTED_CREDENTIAL]",
     ),
+    (
+        re.compile(r"\b(?:sk-(?:proj-|live-|test-)?[A-Za-z0-9_\-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})\b"),
+        "[REDACTED_API_KEY]",
+    ),
 ]
 
 _INJECTION_PHRASE_RE = re.compile(
@@ -129,6 +133,63 @@ def redact_pii(text: str) -> str:
     for pattern, replacement in PII_PATTERNS:
         sanitized = pattern.sub(replacement, sanitized)
     return sanitized
+
+
+def redact_output_pii(text: str, enabled: bool = True) -> Tuple[str, bool]:
+    """Post-generation PII redaction guard returning (sanitized_text, did_redact)."""
+    if not text or not enabled:
+        return text or "", False
+    sanitized = redact_pii(text)
+    return sanitized, sanitized != text
+
+
+class StreamingPIIRedactor:
+    """Buffers a short trailing window so PII/secrets split across SSE chunks are redacted before emission."""
+
+    def __init__(self, holdback: int = 64, enabled: bool = True):
+        self.holdback = max(0, int(holdback))
+        self.enabled = bool(enabled)
+        self._buffer: str = ""
+        self.redacted: bool = False
+
+    def feed(self, chunk: str) -> str:
+        if not chunk:
+            return ""
+        if not self.enabled:
+            return chunk
+        self._buffer += chunk
+        cleaned = redact_pii(self._buffer)
+        if cleaned != self._buffer:
+            self.redacted = True
+        self._buffer = cleaned
+        if len(self._buffer) <= self.holdback:
+            return ""
+        cut = len(self._buffer) - self.holdback
+        ws = max(
+            self._buffer.rfind(" ", 0, cut + 1),
+            self._buffer.rfind("\n", 0, cut + 1),
+        )
+        if ws <= 0:
+            if len(self._buffer) > max(self.holdback * 4, 256):
+                ws = cut - 1
+            else:
+                return ""
+        out = self._buffer[: ws + 1]
+        self._buffer = self._buffer[ws + 1 :]
+        return out
+
+    def flush(self) -> str:
+        if not self._buffer:
+            return ""
+        if not self.enabled:
+            out = self._buffer
+            self._buffer = ""
+            return out
+        cleaned = redact_pii(self._buffer)
+        if cleaned != self._buffer:
+            self.redacted = True
+        self._buffer = ""
+        return cleaned
 
 
 def _is_embedding_model(name: str) -> bool:

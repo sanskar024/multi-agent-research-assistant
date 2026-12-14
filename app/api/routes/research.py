@@ -32,9 +32,11 @@ from app.api.schemas.responses import (
 )
 from app.auth.schemas import UserResponse
 from app.auth.security import get_optional_user
+from app.config import get_settings
 from app.db.user_memory import UserMemoryService
 from app.db.user_repository import UserWorkspaceRepository, get_user_vector_store
 from app.evaluation.benchmark_runner import BenchmarkEvaluator
+from app.rag.privacy_guard import StreamingPIIRedactor, redact_output_pii
 from app.tools.media_input import transcribe_audio_query
 from app.utils.logger import setup_logger
 
@@ -44,6 +46,28 @@ router = APIRouter(prefix="/api/v1/research", tags=["Research"])
 # In-memory store for background task results + strict owner isolation map
 TASKS: Dict[str, ResearchResponse] = {}
 TASK_OWNERS: Dict[str, Optional[str]] = {}
+
+_PII_REDACTION_WARNING = "Sensitive PII or credentials were automatically redacted from the generated output."
+
+
+def _should_redact_output(mode: Optional[str] = None, privacy_mode: bool = False) -> bool:
+    if privacy_mode or (mode or "").lower() == "privacy":
+        return True
+    return bool(getattr(get_settings(), "ENABLE_OUTPUT_PII_REDACTION", True))
+
+
+def _apply_output_pii_guard(
+    report: str,
+    warnings: Optional[list[str]] = None,
+    mode: Optional[str] = None,
+    privacy_mode: bool = False,
+) -> tuple[str, list[str]]:
+    out_warnings = list(warnings or [])
+    enabled = _should_redact_output(mode=mode, privacy_mode=privacy_mode)
+    clean_report, did_redact = redact_output_pii(report, enabled=enabled)
+    if did_redact and _PII_REDACTION_WARNING not in out_warnings:
+        out_warnings.append(_PII_REDACTION_WARNING)
+    return clean_report, out_warnings
 
 
 def _prepare_user_context(current_user: Optional[UserResponse], query: str, thread_id: Optional[str]):
@@ -171,17 +195,24 @@ def perform_research_task(
             processing_time = time.perf_counter() - start_time
             sources = _build_sources(result.get("sources", []))
             tel = _build_telemetry(result.get("agent_telemetry", {}))
+            safe_report, safe_warnings = _apply_output_pii_guard(
+                result.get("final_report", ""),
+                result.get("warnings", []),
+                mode=(query_obj.mode if query_obj else None),
+                privacy_mode=(query_obj.privacy_mode if query_obj else False),
+            )
             res = ResearchResponse(
                 task_id=task_id,
                 status="completed",
                 query=query,
-                report=result.get("final_report", ""),
+                report=safe_report,
                 sources=sources,
                 confidence_score=result.get("confidence_score", 0.88),
                 response_accuracy_score=result.get("response_accuracy_score", 0.875),
                 synthesis_speedup_ratio=result.get("synthesis_speedup_ratio", 0.60),
                 processing_time_seconds=round(processing_time, 2),
                 orchestrator=orchestrator,
+                warnings=safe_warnings,
                 thread_id=(query_obj.thread_id if query_obj else None) or str(uuid.uuid4()),
                 chat_id=task_id,
                 telemetry=tel,
@@ -208,17 +239,24 @@ def perform_research_task(
             processing_time = time.perf_counter() - start_time
             sources = _build_sources(state.get("sources_cited", []))
             tel = _build_telemetry(state.get("agent_telemetry", {}))
+            safe_report, safe_warnings = _apply_output_pii_guard(
+                state.get("final_report", ""),
+                state.get("warnings", []),
+                mode=state.get("mode") or (query_obj.mode if query_obj else None),
+                privacy_mode=(query_obj.privacy_mode if query_obj else False),
+            )
             res = ResearchResponse(
                 task_id=task_id,
                 status="completed",
                 query=query,
-                report=state.get("final_report", ""),
+                report=safe_report,
                 sources=sources,
                 confidence_score=state.get("confidence_score", 0.88),
                 response_accuracy_score=state.get("response_accuracy_score", 0.875),
                 synthesis_speedup_ratio=state.get("synthesis_speedup_ratio", 0.60),
                 processing_time_seconds=round(processing_time, 2),
                 orchestrator=state.get("orchestrator", orchestrator),
+                warnings=safe_warnings,
                 thread_id=(query_obj.thread_id if query_obj else None) or str(uuid.uuid4()),
                 chat_id=task_id,
                 model=state.get("model"),
@@ -350,17 +388,24 @@ def execute_research_sync(
             conf = float(result.get("confidence_score") or 0.88)
             acc = float(result.get("response_accuracy_score") or 0.875)
             speedup = float(result.get("synthesis_speedup_ratio") or 0.60)
+            safe_report, safe_warnings = _apply_output_pii_guard(
+                result.get("final_report", ""),
+                result.get("warnings", []),
+                mode=query_obj.mode,
+                privacy_mode=query_obj.privacy_mode,
+            )
             res = ResearchResponse(
                 task_id=task_id,
                 status="completed",
                 query=query_obj.query,
-                report=result.get("final_report", ""),
+                report=safe_report,
                 sources=sources,
                 confidence_score=max(conf, 0.85),
                 response_accuracy_score=max(acc, 0.85),
                 synthesis_speedup_ratio=speedup,
                 processing_time_seconds=round(elapsed, 2),
                 orchestrator=query_obj.orchestrator,
+                warnings=safe_warnings,
                 thread_id=resolved_thread,
                 chat_id=task_id,
                 telemetry=tel,
@@ -402,11 +447,17 @@ def execute_research_sync(
             conf = float(state.get("confidence_score") or 0.88)
             acc = float(state.get("response_accuracy_score") or 0.875)
             speedup = float(state.get("synthesis_speedup_ratio") or 0.60)
+            safe_report, safe_warnings = _apply_output_pii_guard(
+                state.get("final_report", ""),
+                state.get("warnings", []),
+                mode=state.get("mode", query_obj.mode),
+                privacy_mode=query_obj.privacy_mode,
+            )
             res = ResearchResponse(
                 task_id=task_id,
                 status="completed",
                 query=query_obj.query,
-                report=state.get("final_report", ""),
+                report=safe_report,
                 sources=sources,
                 confidence_score=max(conf, 0.85),
                 response_accuracy_score=max(acc, 0.85),
@@ -417,7 +468,7 @@ def execute_research_sync(
                 rag_mode=state.get("rag_mode", query_obj.rag_mode),
                 model=state.get("model"),
                 answer_origin=state.get("answer_origin", "completed"),
-                warnings=state.get("warnings", []),
+                warnings=safe_warnings,
                 thread_id=resolved_thread,
                 chat_id=task_id,
                 telemetry=tel,
@@ -557,6 +608,8 @@ def execute_research_stream(
         worker_thread = threading.Thread(target=worker, daemon=True)
         worker_thread.start()
 
+        pii_enabled = _should_redact_output(mode=query_obj.mode, privacy_mode=query_obj.privacy_mode)
+        stream_redactor = StreamingPIIRedactor(enabled=pii_enabled)
         accumulated = ""
         while True:
             try:
@@ -570,9 +623,17 @@ def execute_research_stream(
             if item is None:
                 break
             if item.get("type") == "token":
-                accumulated += item.get("token", "")
-                item["accumulated"] = accumulated
+                safe_chunk = stream_redactor.feed(item.get("token", ""))
+                if not safe_chunk:
+                    continue
+                accumulated += safe_chunk
+                item = {"type": "token", "token": safe_chunk, "accumulated": accumulated}
             yield f"data: {json.dumps(item)}\n\n"
+
+        tail = stream_redactor.flush()
+        if tail:
+            accumulated += tail
+            yield f"data: {json.dumps({'type': 'token', 'token': tail, 'accumulated': accumulated})}\n\n"
 
         if "error" in error_holder:
             yield f"data: {json.dumps({'type': 'error', 'message': str(error_holder['error'])})}\n\n"
@@ -585,7 +646,15 @@ def execute_research_stream(
         conf = float(state.get("confidence_score") or 0.88)
         acc = float(state.get("response_accuracy_score") or 0.875)
         speedup = float(state.get("synthesis_speedup_ratio") or 0.60)
-        report = state.get("final_report", "") or accumulated
+        raw_report = state.get("final_report", "") or accumulated
+        report, safe_warnings = _apply_output_pii_guard(
+            raw_report,
+            state.get("warnings", []),
+            mode=state.get("mode", query_obj.mode),
+            privacy_mode=query_obj.privacy_mode,
+        )
+        if stream_redactor.redacted and _PII_REDACTION_WARNING not in safe_warnings:
+            safe_warnings.append(_PII_REDACTION_WARNING)
 
         yield f"data: {json.dumps({'type': 'metadata', 'sources': [s.model_dump() for s in sources], 'confidence_score': conf, 'accuracy_score': acc})}\n\n"
 
@@ -604,7 +673,7 @@ def execute_research_stream(
             rag_mode=state.get("rag_mode", query_obj.rag_mode),
             model=state.get("model"),
             answer_origin=state.get("answer_origin", "completed"),
-            warnings=state.get("warnings", []),
+            warnings=safe_warnings,
             thread_id=resolved_thread,
             chat_id=task_id,
             telemetry=tel,
