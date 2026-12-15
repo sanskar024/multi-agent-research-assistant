@@ -31,7 +31,7 @@ logger = setup_logger(__name__, "INFO")
 
 SUPPORTED_LOCAL_FORMATS = [
     ".pdf", ".docx", ".txt", ".csv", ".json", 
-    ".html", ".htm", ".md", ".xlsx", ".tsv",
+    ".html", ".htm", ".md", ".ipynb", ".epub", ".xlsx", ".tsv",
     ".py", ".js", ".ts", ".sh", ".yaml", ".yml", ".xml",
     ".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif",
     ".mp3", ".wav", ".m4a", ".ogg", ".webm", ".flac"
@@ -289,6 +289,53 @@ def _load_html(file_path: Path) -> List[Document]:
         with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
             return [Document(page_content=f.read(), metadata={"source": str(file_path)})]
 
+def _load_notebook(file_path: Path) -> List[Document]:
+    """Read cell sources without executing code or indexing saved outputs."""
+    notebook = json.loads(file_path.read_text(encoding="utf-8-sig"))
+    if not isinstance(notebook, dict) or not isinstance(notebook.get("cells"), list):
+        raise DocumentProcessingError("Invalid notebook: expected a cells list")
+    documents = []
+    for index, cell in enumerate(notebook["cells"]):
+        kind = cell.get("cell_type")
+        if kind not in ("markdown", "code"):
+            continue
+        source = cell.get("source", "")
+        if isinstance(source, list):
+            source = "".join(source)
+        if source.strip():
+            documents.append(Document(
+                page_content=source,
+                metadata={"source": str(file_path), "cell_index": index, "cell_type": kind},
+            ))
+    return documents
+
+
+def _load_epub(file_path: Path) -> List[Document]:
+    """Read chapters in spine order, omitting navigation and markup."""
+    try:
+        from bs4 import BeautifulSoup
+        from ebooklib import epub
+    except ImportError as exc:
+        raise DocumentProcessingError(
+            "EPUB support requires pip install ebooklib beautifulsoup4"
+        ) from exc
+
+    book = epub.read_epub(str(file_path))
+    documents = []
+    for item_id, _ in book.spine:
+        item = book.get_item_with_id(item_id)
+        if not isinstance(item, epub.EpubHtml) or isinstance(item, epub.EpubNav):
+            continue
+        soup = BeautifulSoup(item.get_body_content(), "html.parser")
+        text = soup.get_text(" ", strip=True)
+        if text:
+            documents.append(Document(
+                page_content=text,
+                metadata={"source": str(file_path), "chapter": item.get_name()},
+            ))
+    return documents
+
+
 def _load_text_or_code(file_path: Path) -> List[Document]:
     """Loads plain text, markdown, yaml, xml, and code source files."""
     with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
@@ -376,6 +423,10 @@ def load_document(file_path: Union[str, Path], privacy_mode: bool = False) -> Li
             docs = _load_csv_tsv(path_obj, delimiter=",")
         elif ext == ".tsv":
             docs = _load_csv_tsv(path_obj, delimiter="\t")
+        elif ext == ".ipynb":
+            docs = _load_notebook(path_obj)
+        elif ext == ".epub":
+            docs = _load_epub(path_obj)
         elif ext == ".json":
             docs = _load_json(path_obj)
         elif ext in [".html", ".htm"]:
