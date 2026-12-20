@@ -3,7 +3,7 @@ import { BookOpen, CheckCircle2, ChevronDown, ChevronUp, Database, FileText, Loa
 import { api, errorMessage } from '../api';
 import type { DocumentResponse, DocumentListResponse, User } from '../types';
 
-const formats = ['pdf', 'docx', 'txt', 'csv', 'json', 'html', 'htm', 'md', 'xlsx', 'tsv', 'py', 'js', 'ts', 'sh', 'yaml', 'yml', 'xml'];
+const formats = ['pdf', 'docx', 'txt', 'csv', 'json', 'html', 'htm', 'md', 'ipynb', 'epub', 'xlsx', 'tsv', 'py', 'js', 'ts', 'sh', 'yaml', 'yml', 'xml'];
 interface Props {
   onShowToast: (message: string) => void;
   currentUser?: User | null;

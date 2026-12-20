@@ -680,7 +680,7 @@ export function StudioTab({
                 type="file"
                 ref={fileInputRef}
                 multiple
-                accept="image/*,audio/*,.pdf,.docx,.txt,.csv,.json,.html,.htm,.md,.xlsx,.tsv,.py,.js,.ts,.sh,.yaml,.yml,.xml"
+                accept="image/*,audio/*,.pdf,.docx,.txt,.csv,.json,.html,.htm,.md,.ipynb,.epub,.xlsx,.tsv,.py,.js,.ts,.sh,.yaml,.yml,.xml"
                 style={{ display: 'none' }}
                 onChange={handleFileSelect}
               />
